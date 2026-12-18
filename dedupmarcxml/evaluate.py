@@ -7,7 +7,7 @@ different submodules to evaluate different fields.
 # from dedupmarcxml.score. import score_publishers, score_editions, score_extent, score_names
 from dedupmarcxml import score as scorelib
 from dedupmarcxml import tools
-from typing import List, Dict, Optional, Literal
+from typing import List, Dict, Optional
 from dedupmarcxml.briefrecord import BriefRec, BriefRecFactory
 import numpy as np
 from copy import deepcopy

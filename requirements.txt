@@ -1,5 +1,5 @@
 levenshtein
-numpy
+numpy==2.5.5
 pandas
 lxml
 almasru
@@ -9,4 +9,5 @@ sphinx
 sphinx_rtd_theme
 build
 pymongo
-scikit-learn
+scikit-learn==1.10.0
+joblib==1.6.0

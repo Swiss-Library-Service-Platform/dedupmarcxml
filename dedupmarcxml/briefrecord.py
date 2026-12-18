@@ -3,9 +3,6 @@ from typing import List, Optional, Dict, Union
 import re
 import logging
 import json
-
-from openpyxl.descriptors import Bool
-
 from dedupmarcxml import tools
 import unicodedata
 from abc import ABC, abstractmethod
@@ -256,6 +253,7 @@ class BriefRecFactory(ABC):
         m = re.search(r'\d{7}[\dxX]', issn.replace('-', ''))
         if m is not None:
             return m.group()
+        return None
 
     @classmethod
     def normalize_028(cls, num: str) -> Optional[str]:
@@ -270,6 +268,7 @@ class BriefRecFactory(ABC):
         num = re.sub(r'\s+', ' ', num)
         if len(num) > 0:
             return num
+        return None
 
     @classmethod
     def extract_year(cls, txt: str) -> Optional[int]:
@@ -283,6 +282,7 @@ class BriefRecFactory(ABC):
         m = re.search(r'\b(?:c|©)?\s*(\d{4})\b', txt)
         if m is not None:
             return int(m.group(1))
+        return None
 
     @classmethod
     def get_rec_id(cls, bib: bib_type) -> Optional[str]:
@@ -355,6 +355,7 @@ class BriefRecFactory(ABC):
         leader = cls.find(bib, 'leader')
         if leader is not None:
             return leader[6:8]
+        return None
 
     @classmethod
     def get_sys_nums(cls, bib: bib_type) -> Optional[List[str]]:
@@ -533,11 +534,11 @@ class BriefRecFactory(ABC):
 
         :return: access type of the record
         """
-        if cls.is_micro(bib) is True:
+        if cls.is_micro(bib):
             return 'Microform'
-        if cls.is_online(bib) is True:
+        if cls.is_online(bib):
             return 'Online'
-        if cls.is_braille(bib) is True:
+        if cls.is_braille(bib):
             return 'Braille'
 
         return 'Physical'

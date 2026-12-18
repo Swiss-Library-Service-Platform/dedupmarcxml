@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 from dedupmarcxml import tools
 
-method_list = ['mean', 'random_forest_book', 'random_forest_book_old' ,'random_forest_music', 'random_forest_general', 'random_forest_general_old']
+method_list = ['mean', 'random_forest_book', 'random_forest_book_old' ,'random_forest_music', 'random_forest_general']
 columns = [
     'format', 'titles', 'short_titles', 'creators', 'corp_creators',
     'languages', 'publishers', 'editions', 'extent', 'years',
@@ -37,7 +37,7 @@ def random_forest_music(results: Dict[str, float]) -> float:
     :return: mean of the values
     """
 
-    score = tools.rf_music_model.predict_proba(pd.DataFrame(results, index=[1]))[0][1]
+    score = tools.load_model("rf_music").predict_proba(pd.DataFrame(results, index=[1]))[0][1]
 
     return score
 
@@ -51,7 +51,7 @@ def random_forest_book(results: Dict[str, float]) -> float:
     :return: calculated score of the classifier
     """
     try:
-        score = tools.rf_book_model.predict_proba(pd.DataFrame(results, index=[1]))[0][1]
+        score = tools.load_model("rf_book").predict_proba(pd.DataFrame(results, index=[1]))[0][1]
     except ValueError:
         score = 0.0
 
@@ -69,25 +69,7 @@ def random_forest_general(results: Dict[str, float]) -> float:
 
     try:
         df = pd.DataFrame([results], columns=columns)
-        score = tools.rf_general_model.predict_proba(df)[0][1]
-    except ValueError:
-        score = 0.0
-
-    return score
-
-def random_forest_book_old(results: Dict[str, float]) -> float:
-    try:
-        df = pd.DataFrame([results], columns=columns)
-        score = tools.rf_book_model_old.predict_proba(df)[0][1]
-    except ValueError:
-        score = 0.0
-
-    return score
-
-def random_forest_general_old(results: Dict[str, float]) -> float:
-    try:
-        df = pd.DataFrame([results], columns=columns)
-        score = tools.rf_general_model_old.predict_proba(df)[0][1]
+        score = tools.load_model("rf_general").predict_proba(df)[0][1]
     except ValueError:
         score = 0.0
 

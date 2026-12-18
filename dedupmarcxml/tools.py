@@ -9,23 +9,30 @@ import Levenshtein
 import numpy as np
 from lxml import etree
 import pickle
-import os
+
 from functools import wraps
 import itertools
+from pathlib import Path
 
-editions_data = pickle.load(open(os.path.join(os.path.dirname(__file__), 'data/editions_data.pickle'), 'rb'))
-publishers_data = pickle.load(open(os.path.join(os.path.dirname(__file__), 'data/publishers_data.pickle'), 'rb'))
-rf_music_model = pickle.load(open(os.path.join(os.path.dirname(__file__),
-                                               'data/randomforest_music_model.pickle'), 'rb'))
-rf_book_model = pickle.load(open(os.path.join(os.path.dirname(__file__),
-                                              'data/randomforest_book_model.pickle'), 'rb'))
-rf_book_model_old = pickle.load(open(os.path.join(os.path.dirname(__file__),
-                                              'data/randomforest_book_model_old.pickle'), 'rb'))
-rf_general_model = pickle.load(open(os.path.join(os.path.dirname(__file__),
-                                                 'data/randomforest_general_model.pickle'), 'rb'))
-rf_general_model_old = pickle.load(open(os.path.join(os.path.dirname(__file__),
-                                                 'data/randomforest_general_model_old.pickle'), 'rb'))
+DATA_DIR = Path(__file__).resolve().parent / "data"
+editions_data = pickle.load(open(DATA_DIR / 'editions_data.pickle', 'rb'))
+publishers_data = pickle.load(open(DATA_DIR / 'publishers_data.pickle', 'rb'))
+from functools import lru_cache
 
+
+@lru_cache(maxsize=None)
+def load_model(model_name: str):
+    models = {
+        "rf_music": "randomforest_music_model.pickle",
+        "rf_book": "randomforest_book_model.pickle",
+        "rf_general": "randomforest_general_model.pickle",
+    }
+
+    if model_name not in models:
+        raise ValueError(f"Unknown model: {model_name}")
+
+    with open(DATA_DIR / models[model_name], "rb") as f:
+        return pickle.load(f)
 
 def handle_values_lists(func: Callable) -> Callable:
     """
@@ -95,7 +102,7 @@ def handle_missing_values(default_score: float = 0.2, key=None) -> Callable:
 def to_ascii(text: str) -> str:
     """Transform txt to ascii, remove special chars, make upper case
     
-    :param txt: string to normalize
+    :param text: string to normalize
     
     :return: string with normalized text
     """
@@ -136,9 +143,9 @@ def remove_special_chars(txt: str, keep_dot: bool = False, keep_dash: bool = Fal
 
     # Remove special chars, we can make an exception for dots
     regex = r'[^\w\s'
-    if keep_dot is True:
+    if keep_dot:
         regex += r'\.'
-    if keep_dash is True:
+    if keep_dash:
         regex += r'\-'
     regex += r']'
     txt = re.sub(regex, ' ', txt)
@@ -169,7 +176,7 @@ def solve_abbreviations(txt1: str, txt2: str) -> Tuple[str, str]:
     # Solve abbreviations
     # First for txt1
     for w1 in txt1_only_set:
-        if w1.endswith('.') is False:
+        if not w1.endswith('.'):
             continue
         substitutions = sorted([w2 for w2 in txt2_only_set if w2.startswith(w1[:-1])], key=len)
         if len(substitutions) > 0:
@@ -177,7 +184,7 @@ def solve_abbreviations(txt1: str, txt2: str) -> Tuple[str, str]:
 
     # Then for txt2
     for w2 in txt2_only_set:
-        if w2.endswith('.') is False:
+        if not w2.endswith('.'):
             continue
         substitutions = sorted([w1 for w1 in txt1_only_set if w1.startswith(w2[:-1])], key=len)
         if len(substitutions) > 0:
@@ -272,7 +279,7 @@ def remove_ns(data: etree.Element) -> etree.Element:
     temp_data = re.sub(r'\s?xmlns="[^"]+"', '', temp_data).encode()
     return etree.fromstring(temp_data)
 
-def is_empty(value, key=None) -> bool:
+def is_empty(value: Optional[Union[str, list, dict]], key=None) -> bool:
     """Check if a value is None, an empty string, or an empty list."""
 
     if value is None:
