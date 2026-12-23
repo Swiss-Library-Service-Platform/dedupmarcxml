@@ -1,5 +1,5 @@
 from lxml import etree
-from typing import List, Optional, Dict, Union
+from typing import List, Optional, Dict, Union, TypedDict
 import re
 import logging
 import json
@@ -7,6 +7,9 @@ from dedupmarcxml import tools
 import unicodedata
 from abc import ABC, abstractmethod
 
+class ExtentResult(TypedDict):
+    nb: list[int]
+    txt: str
 
 class BriefRec(ABC):
     """Class representing a brief record object
@@ -80,8 +83,8 @@ class RawBriefRec(BriefRec):
 
         else:
             self.error = True
-            self.error_messages.append(f'Wrong type of data provided: {type(rec)}')
-            logging.error(f'BriefRec: wrong type of data provided: {type(rec)}')
+            self.error_messages.append(f'Wrong type of data provided: {type(rec).__name__}')
+            logging.error(f'BriefRec: wrong type of data provided: {type(rec).__name__}')
 
     def _get_bib_info(self):
         return self.data
@@ -99,8 +102,8 @@ class XmlBriefRec(BriefRec):
             self.data = self._get_bib_info()
         else:
             self.error = True
-            self.error_messages.append(f'Wrong type of data provided: {type(rec)}')
-            logging.error(f'BriefRec: wrong type of data provided: {type(rec)}')
+            self.error_messages.append(f'Wrong type of data provided: {type(rec).__name__}')
+            logging.error(f'BriefRec: wrong type of data provided: {type(rec).__name__}')
 
     def _get_bib_info(self):
         return XmlBriefRecFactory.get_bib_info(self.src_data)
@@ -119,8 +122,8 @@ class JsonBriefRec(BriefRec):
             self.data = self._get_bib_info()
         else:
             self.error = True
-            self.error_messages.append(f'Wrong type of data provided: {type(rec)}')
-            logging.error(f'BriefRec: wrong type of data provided: {type(rec)}')
+            self.error_messages.append(f'Wrong type of data provided: {type(rec).__name__}')
+            logging.error(f'BriefRec: wrong type of data provided: {type(rec).__name__}')
 
     def _get_bib_info(self):
         return JsonBriefRecFactory.get_bib_info(self.src_data)
@@ -176,7 +179,7 @@ class BriefRecFactory(ABC):
         return title
 
     @classmethod
-    def normalize_extent(cls, extent: str) -> Optional[Dict]:
+    def normalize_extent(cls, extent: str) -> ExtentResult:
         """Normalize extent string and return a dictionary with numbers
 
         :param extent: extent to normalize
@@ -185,9 +188,12 @@ class BriefRecFactory(ABC):
         """
         extent_lower = extent.lower()
         extent_list = [int(f) for f in re.findall(r'\d+', extent_lower) if f != '0']
-        extent_list += [tools.roman_to_int(f) for f in re.findall(r'\b[ivxlcdm]+\b', extent_lower)
-                        if tools.roman_to_int(f) is not None and f not in ['d', 'cm']]
-        # remove all 1 values
+        extent_list += [
+            n
+            for f in re.findall(r'\b[ivxlcdm]+\b', extent_lower)
+            if f not in ('d', 'cm')
+            if (n := tools.roman_to_int(f)) is not None
+        ]        # remove all 1 values
         extent_list = [f for f in extent_list if f != 1]
 
         return {'nb': sorted(extent_list, reverse=True), 'txt': extent}
@@ -237,9 +243,9 @@ class BriefRecFactory(ABC):
         :return: string containing normalized isbn
         """
         # Remove hyphens and all textual information about isbn
-        m = re.search(r'\d{8,}[\dxX]', isbn.replace('-', ''))
-        if m is not None:
+        if m := re.search(r'\d{8,}[\dxX]', isbn.replace('-', '')):
             return m.group()
+        return None
 
     @classmethod
     def normalize_issn(cls, issn: str) -> Optional[str]:
@@ -279,7 +285,7 @@ class BriefRecFactory(ABC):
 
         :return: int value with the found year or None if no year available
         """
-        m = re.search(r'\b(?:c|©)?\s*(\d{4})\b', txt)
+        m = re.search(r'\b[c©]?\s*(\d{4})\b', txt)
         if m is not None:
             return int(m.group(1))
         return None
@@ -332,10 +338,10 @@ class BriefRecFactory(ABC):
 
         for pub_num in raw_pub_nums:
             pub_num = cls.normalize_028(pub_num)
-            if pub_num is not None:
+            if isinstance(pub_num, str):
                 pub_nums.add(pub_num)
 
-        if len(isbns) == 0 and len(issns) == 0 and len(std_nums) == 0 and pub_nums == 0:
+        if len(isbns) == 0 and len(issns) == 0 and len(std_nums) == 0 and len(pub_nums) == 0:
             return None
 
         return list(set.union(isbns, issns, std_nums, pub_nums))
@@ -663,16 +669,19 @@ class BriefRecFactory(ABC):
 
         :param bib: :class:`etree.Element`
 
-        :return: language or None if not found
+        :return: list of languages or None if not found
         """
         controlfield008 = cls.find(bib, '008')
-        if controlfield008 is not None:
-            languages = [controlfield008[35:38]]
+        if type(controlfield008) is str and len(controlfield008) >= 38:
+            if controlfield008[35:38].strip() != '':
+                languages = [controlfield008[35:38]]
+            else:
+                languages = []
         else:
             languages = []
 
         for field041 in cls.findall(bib, '041$$a'):
-            if field041 not in languages:
+            if type(field041) is str and field041 not in languages:
                 languages.append(field041)
 
         return languages

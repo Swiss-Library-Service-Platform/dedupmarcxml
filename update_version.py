@@ -1,58 +1,105 @@
-import os
 import re
+import sys
+import subprocess
+from pathlib import Path
+
 import dedupmarcxml
+
 
 version = dedupmarcxml.__version__
 commit_message = dedupmarcxml.commit_message
 
-# pyproject.toml
-with open('pyproject.toml') as f:
-    content = f.read()
 
-if re.search(r'version = "(.+)"', content).group(1) == version:
-    print('The version is already up to date')
-    exit()
+# Update pyproject.toml
+pyproject = Path("pyproject.toml")
+content = pyproject.read_text(encoding="utf-8")
 
-content = re.sub(r'version = ".+"', f'version = "{version}"', content)
+match = re.search(r'^version\s*=\s*"([^"]+)"', content, flags=re.MULTILINE)
 
-with open('pyproject.toml', 'w') as f:
-    f.write(content)
+if match is None:
+    raise ValueError("Version not found in pyproject.toml")
 
-# docs/conf.py
-with open('docs/conf.py') as f:
-    content = f.read()
+if match.group(1) == version:
+    print("The version is already up to date")
+    sys.exit(0)
 
-content = re.sub(r'version = ".+"', f'version = "{version}"', content)
+content = re.sub(
+    r'^version\s*=\s*"[^"]+"',
+    f'version = "{version}"',
+    content,
+    count=1,
+    flags=re.MULTILINE
+)
 
-with open('docs/conf.py', 'w') as f:
-    f.write(content)
+pyproject.write_text(content, encoding="utf-8")
 
 
-# # index.rst
-# with open('docs/index.rst') as f:
-#     content = f.read()
-#
-# content = re.sub(r'\* Version: \d+\.\d+\.\d+', f'* Version: {version}', content)
-#
-# with open('docs/index.rst', 'w') as f:
-#     f.write(content)
+# Update docs/conf.py
+conf = Path("docs/conf.py")
+content = conf.read_text(encoding="utf-8")
 
-# Build the new doc
-os.system(f'{os.getcwd()}/docs/make.bat html')
-os.system(f'{os.getcwd()}/docs/make.bat html')
+content = re.sub(
+    r'^version\s*=\s*"[^"]+"',
+    f'version = "{version}"',
+    content,
+    count=1,
+    flags=re.MULTILINE
+)
 
-# Delete all files of dist folder
-files = os.listdir('dist')
-for f in files:
-    os.remove(f'dist/{f}')
+conf.write_text(content, encoding="utf-8")
+
+
+# Build the new documentation
+if sys.platform == "win32":
+    subprocess.run(
+        ["cmd", "/c", "make.bat", "html"],
+        cwd="docs",
+        check=True
+    )
+else:
+    subprocess.run(
+        ["make", "html"],
+        cwd="docs",
+        check=True
+    )
+
+
+# Delete all files from dist folder
+dist = Path("dist")
+dist.mkdir(exist_ok=True)
+
+for file in dist.iterdir():
+    if file.is_file():
+        file.unlink()
+
 
 # Build the new package
-os.system('python -m build')
+subprocess.run(
+    [sys.executable, "-m", "build"],
+    check=True
+)
+
 
 # Commit the new version
-os.system('git add .')
-os.system(f'git commit -m "{commit_message} - Create version {version}"')
-os.system(f'git push')
+subprocess.run(["git", "add", "."], check=True)
 
-# Upload the package on pipy
-os.system('python -m twine upload dist/*')
+subprocess.run(
+    ["git", "commit", "-m", f"{commit_message} - Create version {version}"],
+    check=True
+)
+
+subprocess.run(["git", "push"], check=True)
+
+
+# Upload the package to PyPI
+files = [str(file) for file in dist.iterdir() if file.is_file()]
+
+if not files:
+    raise RuntimeError("No distribution files found in dist/")
+
+subprocess.run(
+    [sys.executable, "-m", "twine", "upload", *files],
+    check=True
+)
+
+print(f"Version {version} successfully published!")

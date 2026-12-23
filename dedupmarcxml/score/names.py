@@ -39,6 +39,7 @@ def evaluate_lists_names(names1: List[str], names2: List[str]) -> float:
                     n1_temp = n1
 
             # Remove the best match to avoid to use it twice
+            assert n1_temp is not None
             names1.remove(n1_temp)
             scores.append(s_max)
 

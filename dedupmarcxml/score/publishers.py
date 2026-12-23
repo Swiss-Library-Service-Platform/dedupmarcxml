@@ -8,11 +8,11 @@ and evaluate the similarity between publisher names using vectorized systems.
 import re
 import numpy as np
 import Levenshtein
-from typing import Tuple, Optional
+from typing import Tuple
 from dedupmarcxml import tools
 
 
-def normalize_publishers(pub1: str, pub2: str, keep_dash=True) -> Tuple[str, str, float]:
+def normalize_publishers(pub1: str, pub2: str, keep_dash: bool = True) -> Tuple[str, str, float]:
     """Normalize publisher names and calculate a factor to correct small differences
 
     This function normalizes the publisher names, solves abbreviations, and calculates a factor
@@ -42,7 +42,7 @@ def normalize_publishers(pub1: str, pub2: str, keep_dash=True) -> Tuple[str, str
 
     return pub1, pub2, factor
 
-def normalize_txt(txt: str, keep_dot: Optional[bool] = False, keep_dash: Optional[bool] = False) -> str:
+def normalize_txt(txt: str, keep_dot: bool = False, keep_dash: bool = False) -> str:
     """Transform txt to ascii, remove special chars, make upper case
 
     :param txt: string to normalize

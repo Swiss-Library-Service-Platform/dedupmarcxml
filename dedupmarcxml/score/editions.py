@@ -7,8 +7,6 @@ create list of stop words
 """
 
 import re
-import pickle
-import os
 from dedupmarcxml import tools
 
 
