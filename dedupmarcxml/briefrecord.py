@@ -582,7 +582,7 @@ class BriefRecFactory(ABC):
         else:
             unique_list = []
             for field in fields:
-                if field not in unique_list:
+                if field not in unique_list and field is not None:
                     unique_list.append(field)
 
             return unique_list
@@ -605,7 +605,7 @@ class BriefRecFactory(ABC):
         else:
             unique_list = []
             for field in fields:
-                if field not in unique_list:
+                if field not in unique_list and field is not None:
                     unique_list.append(field)
 
             return unique_list
